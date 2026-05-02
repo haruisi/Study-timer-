@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>勉強記録タイマー</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --sub: #6b7280;
+      --main: #2563eb;
+      --main-dark: #1d4ed8;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --good: #16a34a;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 24px 18px 10px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: 0.04em;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      color: var(--sub);
+      font-size: 14px;
+    }
+
+    main {
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 850px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .timer-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .mode-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .mode-buttons button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-buttons button.active {
+      background: var(--main);
+      color: #fff;
+      border-color: var(--main);
+    }
+
+    .timer-circle {
+      width: min(310px, 82vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background:
+        conic-gradient(var(--main) 0deg, #e5e7eb 0deg);
+      padding: 12px;
+      transition: background 0.3s;
+    }
+
+    .timer-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 18px;
+    }
+
+    #modeLabel {
+      color: var(--sub);
+      font-size: 15px;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    #timeDisplay {
+      font-size: clamp(52px, 13vw, 74px);
+      font-weight: 900;
+      letter-spacing: -0.06em;
+      line-height: 1;
+    }
+
+    #statusText {
+      margin-top: 10px;
+      color: var(--sub);
+      font-size: 14px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .primary,
+    .secondary,
+    .danger,
+    .good {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--main);
+      color: white;
+    }
+
+    .primary:hover {
+      background: var(--main-dark);
+    }
+
+    .secondary {
+      background: #eef2ff;
+      color: #1e3a8a;
+    }
+
+    .danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .good {
+      background: #dcfce7;
+      color: var(--good);
+    }
+
+    .settings {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .settings,
+      .controls,
+      .mode-buttons {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--sub);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 12px;
+      font: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .two {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .small {
+      color: var(--sub);
+      font-size: 13px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 20px;
+    }
+
+    .stat span {
+      color: var(--sub);
+      font-size: 12px;
+    }
+
+    .record-list {
+      display: grid;
+      gap: 10px;
+      max-height: 420px;
+      overflow: auto;
+      padding-right: 3px;
+    }
+
+    .record {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      background: #fff;
+      display: grid;
+      gap: 6px;
+    }
+
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .record-sub {
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .record button {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 800;
+      padding: 4px 6px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--sub);
+      font-size: 14px;
+      width: 100%;
+    }
+
+    .check-row input {
+      width: auto;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--sub);
+      font-size: 12px;
+      padding: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>勉強記録タイマー</h1>
+    <p>集中時間を測って、そのまま記録するためのWebアプリ</p>
+  </header>
+
+  <main>
+    <section class="card timer-card">
+      <div class="mode-buttons">
+        <button id="focusMode" class="active">集中</button>
+        <button id="shortBreakMode">短い休憩</button>
+        <button id="longBreakMode">長い休憩</button>
+        <button id="customMode">自由設定</button>
+      </div>
+
+      <div class="timer-circle" id="timerCircle">
+        <div class="timer-inner">
+          <div>
+            <div id="modeLabel">集中</div>
+            <div id="timeDisplay">25:00</div>
+            <div id="statusText">停止中</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="startPauseBtn">開始</button>
+        <button class="secondary" id="resetBtn">リセット</button>
+        <button class="good" id="saveNowBtn">記録する</button>
+      </div>
+
+      <div class="settings">
+        <div>
+          <label for="focusMin">集中 分</label>
+          <input type="number" id="focusMin" min="1" max="180" value="25" />
+        </div>
+        <div>
+          <label for="shortBreakMin">短い休憩 分</label>
+          <input type="number" id="shortBreakMin" min="1" max="60" value="5" />
+        </div>
+        <div>
+          <label for="longBreakMin">長い休憩 分</label>
+          <input type="number" id="longBreakMin" min="1" max="90" value="15" />
+        </div>
+      </div>
+
+      <div class="settings">
+        <div>
+          <label for="customMin">自由設定 分</label>
+          <input type="number" id="customMin" min="1" max="240" value="45" />
+        </div>
+        <div>
+          <label for="longBreakEvery">長い休憩まで</label>
+          <input type="number" id="longBreakEvery" min="1" max="12" value="4" />
+        </div>
+        <div>
+          <label for="soundSelect">終了音</label>
+          <select id="soundSelect">
+            <option value="on">あり</option>
+            <option value="off">なし</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="autoNext" checked />
+        集中終了後、自動で休憩に切り替える
+      </label>
+    </section>
+
+    <section class="card">
+      <div class="section-title">
+        <h2>記録内容</h2>
+        <span class="small">ブラウザ内に保存</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="two">
+          <div>
+            <label for="subjectInput">科目</label>
+            <input id="subjectInput" placeholder="例：数学、物理、化学、英語" />
+          </div>
+          <div>
+            <label for="materialInput">教材・範囲</label>
+            <input id="materialInput" placeholder="例：名問の森 36〜38" />
+          </div>
+        </div>
+
+        <div>
+          <label for="memoInput">メモ</label>
+          <textarea id="memoInput" placeholder="例：運保の立式で詰まった。復習必要。"></textarea>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top: 22px;">
+        <h2>今日の記録</h2>
+        <span class="small" id="todayDate"></span>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <strong id="todayTotal">0分</strong>
+          <span>合計</span>
+        </div>
+        <div class="stat">
+          <strong id="todayCount">0</strong>
+          <span>回数</span>
+        </div>
+        <div class="stat">
+          <strong id="pomodoroCount">0</strong>
+          <span>集中完了</span>
+        </div>
+      </div>
+
+      <div class="record-list" id="recordList"></div>
+
+      <div class="actions">
+        <button class="secondary" id="exportBtn">CSV出力</button>
+        <button class="danger" id="clearBtn">全記録を削除</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    GitHub Pagesで公開できる1ファイル版です。記録はlocalStorageに保存されます。
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "study_timer_records_v1";
+    const SETTINGS_KEY = "study_timer_settings_v1";
+
+    const modeData = {
+      focus: { label: "集中", inputId: "focusMin" },
+      shortBreak: { label: "短い休憩", inputId: "shortBreakMin" },
+      longBreak: { label: "長い休憩", inputId: "longBreakMin" },
+      custom: { label: "自由設定", inputId: "customMin" }
+    };
+
+    let currentMode = "focus";
+    let remainingSec = 25 * 60;
+    let totalSec = 25 * 60;
+    let elapsedSec = 0;
+    let timerId = null;
+    let isRunning = false;
+    let completedFocusCount = 0;
+
+    const timeDisplay = document.getElementById("timeDisplay");
+    const statusText = document.getElementById("statusText");
+    const modeLabel = document.getElementById("modeLabel");
+    const timerCircle = document.getElementById("timerCircle");
+
+    const startPauseBtn = document.getElementById("startPauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const saveNowBtn = document.getElementById("saveNowBtn");
+
+    const focusMode = document.getElementById("focusMode");
+    const shortBreakMode = document.getElementById("shortBreakMode");
+    const longBreakMode = document.getElementById("longBreakMode");
+    const customMode = document.getElementById("customMode");
+
+    const focusMin = document.getElementById("focusMin");
+    const shortBreakMin = document.getElementById("shortBreakMin");
+    const longBreakMin = document.getElementById("longBreakMin");
+    const customMin = document.getElementById("customMin");
+    const longBreakEvery = document.getElementById("longBreakEvery");
+    const soundSelect = document.getElementById("soundSelect");
+    const autoNext = document.getElementById("autoNext");
+
+    const subjectInput = document.getElementById("subjectInput");
+    const materialInput = document.getElementById("materialInput");
+    const memoInput = document.getElementById("memoInput");
+
+    const recordList = document.getElementById("recordList");
+    const todayTotal = document.getElementById("todayTotal");
+    const todayCount = document.getElementById("todayCount");
+    const pomodoroCount = document.getElementById("pomodoroCount");
+    const todayDate = document.getElementById("todayDate");
+
+    const exportBtn = document.getElementById("exportBtn");
+    const clearBtn = document.getElementById("clearBtn");
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        if (!saved) return;
+
+        focusMin.value = saved.focusMin ?? 25;
+        shortBreakMin.value = saved.shortBreakMin ?? 5;
+        longBreakMin.value = saved.longBreakMin ?? 15;
+        customMin.value = saved.customMin ?? 45;
+        longBreakEvery.value = saved.longBreakEvery ?? 4;
+        soundSelect.value = saved.soundSelect ?? "on";
+        autoNext.checked = saved.autoNext ?? true;
+      } catch {
+        return;
+      }
+    }
+
+    function saveSettings() {
+      const settings = {
+        focusMin: Number(focusMin.value),
+        shortBreakMin: Number(shortBreakMin.value),
+        longBreakMin: Number(longBreakMin.value),
+        customMin: Number(customMin.value),
+        longBreakEvery: Number(longBreakEvery.value),
+        soundSelect: soundSelect.value,
+        autoNext: autoNext.checked
+      };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    }
+
+    function getModeSeconds(mode) {
+      const input = document.getElementById(modeData[mode].inputId);
+      const minutes = Math.max(1, Number(input.value) || 1);
+      return minutes * 60;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function formatDuration(sec) {
+      const minutes = Math.round(sec / 60);
+      if (minutes < 60) return `${minutes}分`;
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return m === 0 ? `${h}時間` : `${h}時間${m}分`;
+    }
+
+    function todayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function timeText(dateString) {
+      const d = new Date(dateString);
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function updateDisplay() {
+      timeDisplay.textContent = formatTime(remainingSec);
+      modeLabel.textContent = modeData[currentMode].label;
+      statusText.textContent = isRunning ? "計測中" : "停止中";
+
+      const done = totalSec === 0 ? 0 : (totalSec - remainingSec) / totalSec;
+      const angle = Math.max(0, Math.min(360, done * 360));
+      timerCircle.style.background = `conic-gradient(var(--main) ${angle}deg, #e5e7eb ${angle}deg)`;
+
+      startPauseBtn.textContent = isRunning ? "一時停止" : "開始";
+    }
+
+    function setActiveButton() {
+      const map = {
+        focus: focusMode,
+        shortBreak: shortBreakMode,
+        longBreak: longBreakMode,
+        custom: customMode
+      };
+
+      Object.values(map).forEach(btn => btn.classList.remove("active"));
+      map[currentMode].classList.add("active");
+    }
+
+    function setMode(mode) {
+      stopTimer();
+      currentMode = mode;
+      totalSec = getModeSeconds(mode);
+      remainingSec = totalSec;
+      elapsedSec = 0;
+      setActiveButton();
+      updateDisplay();
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      isRunning = true;
+      updateDisplay();
+
+      timerId = setInterval(() => {
+        remainingSec--;
+        elapsedSec++;
+
+        if (remainingSec <= 0) {
+          remainingSec = 0;
+          updateDisplay();
+          finishTimer();
+          return;
+        }
+
+        updateDisplay();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      isRunning = false;
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      updateDisplay();
+    }
+
+    function resetTimer() {
+      stopTimer();
+      totalSec = getModeSeconds(currentMode);
+      remainingSec = totalSec;
+      elapsedSec = 0;
+      updateDisplay();
+    }
+
+    function finishTimer() {
+      stopTimer();
+      playSound();
+
+      if (currentMode === "focus") {
+        completedFocusCount++;
+        if (elapsedSec >= 60) {
+          addRecord(totalSec);
+        }
+
+        if (autoNext.checked) {
+          const every = Math.max(1, Number(longBreakEvery.value) || 4);
+          const nextMode = completedFocusCount % every === 0 ? "longBreak" : "shortBreak";
+          setMode(nextMode);
+        }
+      } else if (autoNext.checked) {
+        setMode("focus");
+      }
+    }
+
+    function playSound() {
+      if (soundSelect.value === "off") return;
+
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = 880;
+        gain.gain.value = 0.08;
+
+        oscillator.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.25);
+      } catch {
+        return;
+      }
+    }
+
+    function addRecord(durationSec) {
+      const subject = subjectInput.value.trim() || "未分類";
+      const material = materialInput.value.trim();
+      const memo = memoInput.value.trim();
+
+      const record = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        date: todayKey(),
+        createdAt: new Date().toISOString(),
+        subject,
+        material,
+        memo,
+        durationSec,
+        mode: currentMode
+      };
+
+      const records = loadRecords();
+      records.unshift(record);
+      saveRecords(records);
+
+      renderRecords();
+    }
+
+    function manualSave() {
+      const duration = Math.max(0, elapsedSec);
+      if (duration < 60) {
+        alert("1分以上計測してから記録できます。");
+        return;
+      }
+
+      addRecord(duration);
+      resetTimer();
+    }
+
+    function deleteRecord(id) {
+      const records = loadRecords().filter(r => r.id !== id);
+      saveRecords(records);
+      renderRecords();
+    }
+
+    function renderRecords() {
+      const records = loadRecords();
+      const today = todayKey();
+
+      todayDate.textContent = today;
+
+      const todayRecords = records.filter(r => r.date === today);
+      const total = todayRecords.reduce((sum, r) => sum + r.durationSec, 0);
+
+      todayTotal.textContent = formatDuration(total);
+      todayCount.textContent = todayRecords.length;
+      pomodoroCount.textContent = todayRecords.filter(r => r.mode === "focus").length;
+
+      recordList.innerHTML = "";
+
+      if (todayRecords.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "small";
+        empty.textContent = "今日はまだ記録がありません。";
+        recordList.appendChild(empty);
+        return;
+      }
+
+      todayRecords.forEach(record => {
+        const div = document.createElement("div");
+        div.className = "record";
+
+        const top = document.createElement("div");
+        top.className = "record-top";
+
+        const title = document.createElement("strong");
+        title.textContent = `${record.subject}　${formatDuration(record.durationSec)}`;
+
+        const del = document.createElement("button");
+        del.textContent = "削除";
+        del.onclick = () => deleteRecord(record.id);
+
+        top.appendChild(title);
+        top.appendChild(del);
+
+        const sub = document.createElement("div");
+        sub.className = "record-sub";
+
+        const parts = [];
+        parts.push(timeText(record.createdAt));
+        if (record.material) parts.push(record.material);
+        if (record.memo) parts.push(record.memo);
+
+        sub.textContent = parts.join(" / ");
+
+        div.appendChild(top);
+        div.appendChild(sub);
+        recordList.appendChild(div);
+      });
+    }
+
+    function exportCSV() {
+      const records = loadRecords();
+      if (records.length === 0) {
+        alert("出力する記録がありません。");
+        return;
+      }
+
+      const header = ["日付", "時刻", "科目", "教材・範囲", "メモ", "分数"];
+      const rows = records.map(r => [
+        r.date,
+        timeText(r.createdAt),
+        r.subject,
+        r.material || "",
+        r.memo || "",
+        Math.round(r.durationSec / 60)
+      ]);
+
+      const csv = [header, ...rows]
+        .map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `study-records-${todayKey()}.csv`;
+      a.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+    function clearAllRecords() {
+      const ok = confirm("すべての記録を削除します。元に戻せません。");
+      if (!ok) return;
+
+      localStorage.removeItem(STORAGE_KEY);
+      renderRecords();
+    }
+
+    startPauseBtn.addEventListener("click", () => {
+      isRunning ? stopTimer() : startTimer();
+    });
+
+    resetBtn.addEventListener("click", resetTimer);
+    saveNowBtn.addEventListener("click", manualSave);
+
+    focusMode.addEventListener("click", () => setMode("focus"));
+    shortBreakMode.addEventListener("click", () => setMode("shortBreak"));
+    longBreakMode.addEventListener("click", () => setMode("longBreak"));
+    customMode.addEventListener("click", () => setMode("custom"));
+
+    [focusMin, shortBreakMin, longBreakMin, customMin, longBreakEvery, soundSelect, autoNext]
+      .forEach(el => {
+        el.addEventListener("change", () => {
+          saveSettings();
+          if (!isRunning) {
+            totalSec = getModeSeconds(currentMode);
+            remainingSec = totalSec;
+            elapsedSec = 0;
+            updateDisplay();
+          }
+        });
+      });
+
+    exportBtn.addEventListener("click", exportCSV);
+    clearBtn.addEventListener("click", clearAllRecords);
+
+    loadSettings();
+    setMode("focus");
+    renderRecords();
+  </script>
+</body>
+</html>
